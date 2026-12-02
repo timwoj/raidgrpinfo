@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #!/usr/bin/env python
 
 import base64
@@ -76,7 +75,7 @@ class Realm(ndb.Model):
         return ""
 
 
-class Importer(object):
+class Importer:
     # Each quality rank has its own list to allow for adjusting whether
     # low-rank enchants count as lesser enchants or not. These spell numbers
     # don't come from wowhead, but from the game data itself. I don't see
@@ -276,7 +275,6 @@ class Importer(object):
     }
 
     def load(self, realm, frealm, toonlist, data, groupstats):
-
         classes = ClassEntry.get_mapping()
         oauth_headers = get_oauth_headers()
 
@@ -346,7 +344,6 @@ class Importer(object):
     # the toondata dict for the requested toon with either data from Battle.net or with an
     # error message to display on the page.
     def handle_result(self, response, name, toondata, groupstats, classes):
-
         toondata["name"] = name
         toondata["load_status"] = "ok"
 
@@ -358,7 +355,7 @@ class Importer(object):
             toondata["reason"] = (
                 "Failed to parse data from Blizzard. Refresh page to try again."
             )
-            logging.exception("Failed to parse response as json: %s" % response.content)
+            logging.exception(f"Failed to parse response as json: {response.content}")
             return
 
         # Catch HTTP errors from Blizzard. 404s really wreck everything.
@@ -378,7 +375,7 @@ class Importer(object):
             .get("name", "None")
         )
 
-        logging.info("got good results for %s" % name.encode("ascii", "ignore"))
+        logging.info(f"got good results for {name.encode('ascii', 'ignore')}")
 
         # For each toon, update the statistics for the group as a whole
         if toondata["status"] == "main":
@@ -387,7 +384,7 @@ class Importer(object):
             groupstats["totalilvleq"] += jsondata["equipped_item_level"]
 
             toonclass = jsondata["character_class"]["name"]
-            logging.info("%s" % toonclass)
+            logging.info(f"{toonclass}")
             groupstats[Importer.CLASS_ARMOR.get(toonclass, "")] += 1
 
             if toondata["role"] == "dps":
@@ -463,23 +460,20 @@ class Importer(object):
         name = toondata["name"]
 
         if isinstance(exception, requests.Timeout):
-            logging.error(
-                "request timed out on toon %s" % name.encode("ascii", "ignore")
-            )
+            logging.error(f"request timed out on toon {name.encode('ascii', 'ignore')}")
             toondata["reason"] = (
                 f"Timeout retrieving {where} data from Battle.net for {name}. Refresh page to try again."
             )
         elif isinstance(exception, requests.ConnectionError):
             logging.error(
-                "request failed to connect for %s" % name.encode("ascii", "ignore")
+                f"request failed to connect for {name.encode('ascii', 'ignore')}"
             )
             toondata["reason"] = (
                 f"Failed to connect to Battle.net when retrieving {where} for toon {name}"
             )
         else:
             logging.error(
-                "request threw unknown exception on toon %s"
-                % name.encode("ascii", "ignore")
+                f"request threw unknown exception on toon {name.encode('ascii', 'ignore')}"
             )
             toondata["reason"] = (
                 f"Unknown error retrieving {where} data from Battle.net for toon {name}.  Refresh page to try again."
@@ -490,24 +484,22 @@ class Importer(object):
         if response.status_code != 200 or ("code" in jsondata and "detail" in jsondata):
             code = jsondata.get("code", response.status_code)
             logging.error(
-                "request returned a %d status code on toon %s"
-                % (code, toondata["name"].encode("ascii", "ignore"))
+                f"request returned a {code} status code on toon {toondata['name'].encode('ascii', 'ignore')}"
             )
             toondata["load_status"] = "nok"
             toondata["reason"] = (
-                "Got a %d requesting %s from Battle.net for toon %s.  Refresh page to try again."
-                % (code, where, toondata["name"])
+                f"Got a {code} requesting {where} from Battle.net for toon {toondata['name']}.  Refresh page to try again."
             )
 
             if "detail" in jsondata:
-                toondata["reason"] += " (reason: %s)" % jsondata["detail"]
+                toondata["reason"] += f" (reason: {jsondata['detail']})"
 
             return False
 
         return True
 
 
-class Setup(object):
+class Setup:
     # Loads the list of realms into the datastore from the blizzard API so that
     # the realm list on the front page gets populated.  Also loads the list of
     # classes into a table on the DB so that we don't have to request it

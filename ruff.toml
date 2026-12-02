@@ -1,4 +1,4 @@
 target-version = "py312"
 
 [lint]
-select = ["C4", "F", "I", "ISC"]
+select = ["C4", "F", "I", "ISC", "UP"]

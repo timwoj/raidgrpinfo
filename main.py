@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #!/usr/bin/env python
 
 from flask import Flask, redirect, render_template, request
@@ -19,7 +18,6 @@ app.jinja_env.filters["build_jqx_widgets"] = grouploader.build_jqx_widgets
 
 @app.route("/")
 def root():
-
     # load the list of realms from the datastore that was loaded by the
     # /loadrealms service
     query = wowapi.Realm.query(namespace="Realms")
@@ -39,7 +37,7 @@ def groups():
     nrealm = grouploader.Groupv2.normalize(realm)
     ngroup = grouploader.Groupv2.normalize(group)
 
-    return redirect("/%s/%s" % (nrealm, ngroup))
+    return redirect(f"/{nrealm}/{ngroup}")
 
 
 # Loads the list of realms into the datastore from the blizzard API so that
@@ -49,10 +47,7 @@ def groups():
 def initdb():
     setup = wowapi.Setup()
     results = setup.initdb(app)
-    return (
-        "Loaded %d realms into datastore<br/>\nLoaded %d classes into datastore<br/>"
-        % (results[0], results[1])
-    )
+    return f"Loaded {results[0]} realms into datastore<br/>\nLoaded {results[1]} classes into datastore<br/>"
 
 
 @app.route("/val", methods=["POST"])

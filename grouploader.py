@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #!/usr/bin/env python
 
 import json
@@ -87,30 +86,27 @@ def build_jqx_widgets(toondata):
                 guildrealm += " - "
             guildrealm += realm
 
-            output += (
-                '$("#%s-td").jqxTooltip({content: "%s<br/>%s", autoHideDelay: 6000});\n'
-                % (nname, toon["name"], guildrealm)
-            )
+            output += f'$("#{nname}-td").jqxTooltip({{content: "{toon["name"]}<br/>{guildrealm}", autoHideDelay: 6000}});\n'
+
     return output
 
 
 def build_wowhead_rel(item, player_class):
-
     rel_entries = []
 
     bonus_lists = item.get("bonusLists", [])
     if bonus_lists:
-        rel_entries.append("bonus=%s" % ":".join(map(str, bonus_lists)))
+        rel_entries.append(f"bonus={':'.join(map(str, bonus_lists))}")
 
     tooltips = item.get("tooltips", {})
     if tooltips.get("enchant", ""):
-        rel_entries.append("ench=%s" % tooltips["enchant"])
+        rel_entries.append(f"ench={tooltips['enchant']}")
 
     if tooltips.get("gems", ""):
-        rel_entries.append("gems=%s" % tooltips["gems"])
+        rel_entries.append(f"gems={tooltips['gems']}")
 
     if tooltips.get("set", ""):
-        rel_entries.append("pcs=%s" % tooltips["set"])
+        rel_entries.append(f"pcs={tooltips['set']}")
 
     return "&".join(rel_entries)
 
@@ -137,7 +133,7 @@ class Groupv2(ndb.Model):
 
     @classmethod
     def query_group(cls, nrealm, ngroup):
-        results = memcache.get("%s_%s" % (nrealm, ngroup))
+        results = memcache.get(f"{nrealm}_{ngroup}")
         if results is None:
             logging.info("group was not in memcache")
             query = cls.query(cls.nrealm == nrealm, cls.ngroup == ngroup)
@@ -146,7 +142,7 @@ class Groupv2(ndb.Model):
             if group_result:
                 logging.info("found group in datastore, adding to memcache")
                 results = group_result[0]
-                memcache.set("%s_%s" % (nrealm, ngroup), results)
+                memcache.set(f"{nrealm}_{ngroup}", results)
             else:
                 logging.error("group was not in datastore either")
 
@@ -154,7 +150,6 @@ class Groupv2(ndb.Model):
 
 
 def edit_group(nrealm, ngroup):
-
     # load the list of realms from the datastore that was loaded by the
     # /loadrealms service
     realms = wowapi.Realm.query(namespace="Realms").fetch()
@@ -180,15 +175,13 @@ def edit_group(nrealm, ngroup):
                 realm_lookup = [x.realm for x in realms if x.slug == toon.realm]
                 if not realm_lookup:
                     logging.error(
-                        "Failed to lookup realm %s for toon %s"
-                        % (toon.realm, toon.name)
+                        f"Failed to lookup realm {toon.realm} for toon {toon.name}"
                     )
                 else:
                     newtoon["realm"] = str(realm_lookup[0])
             except IndexError as e:
                 logging.error(
-                    "failed to lookup realm %s for toon %s: %s"
-                    % (toon.realm, toon.name, e)
+                    f"failed to lookup realm {toon.realm} for toon {toon.name}: {e}"
                 )
 
             toons.append(newtoon)
@@ -205,12 +198,12 @@ def edit_group(nrealm, ngroup):
     try:
         realm_lookup = [x.realm for x in realms if x.slug == nrealm]
         if not realm_lookup:
-            logging.error("Failed to lookup realm %s for template values" % (nrealm))
+            logging.error(f"Failed to lookup realm {nrealm} for template values")
         else:
             template_values["realm"] = str(realm_lookup[0])
     except IndexError as e:
         template_values["realm"] = ""
-        logging.error("failed to lookup realm %s for template values: %s" % (nrealm, e))
+        logging.error(f"failed to lookup realm {nrealm} for template values: {e}")
 
     output = render_template("editor.html", **template_values)
     output += render_template("pagefooter.html")
@@ -218,14 +211,13 @@ def edit_group(nrealm, ngroup):
 
 
 def get_group(nrealm, ngroup):
-
     # try to load the group info from the database
     results = Groupv2.query_group(nrealm, ngroup)
 
     # if the group doesn't exist, drop into the interface to make a new
     # group
     if results is None:
-        return redirect("/edit/%s/%s" % (nrealm, ngroup))
+        return redirect(f"/edit/{nrealm}/{ngroup}")
 
     # if the group exists, load the group from the blizzard API and display
     # it.
@@ -235,7 +227,6 @@ def get_group(nrealm, ngroup):
 
 
 def post_group(request, nrealm, ngroup):
-
     # try to load the group info from the database.  this is only necessary
     # to get the password from the database to verify that it's correct.
     results = Groupv2.query_group(nrealm, ngroup)
@@ -265,9 +256,9 @@ def post_group(request, nrealm, ngroup):
         jsondata = json.loads(request.form.get("json", "").strip())
     except json.JSONDecodeError as e:
         jsondata = {}
-        logging.error("failed to parse json data: %s" % e)
+        logging.error(f"failed to parse json data: {e}")
 
-    logging.info("number of toons saved: %d" % len(jsondata.get("toons", [])))
+    logging.info(f"number of toons saved: {len(jsondata.get('toons', []))}")
 
     # clear the old toon information and recreate it from the data from
     # the form
@@ -283,14 +274,13 @@ def post_group(request, nrealm, ngroup):
     # put this group in the memcache too so that it can be loaded from
     # there instead of from the datastore every time. It will also be loaded
     # from the memcache after the redirect.
-    memcache.set("%s_%s" % (nrealm, ngroup), group)
+    memcache.set(f"{nrealm}_{ngroup}", group)
 
     # Return a good status so the javascript will redirect to the group page
     return "", 200
 
 
 def load_group(results):
-
     response = ""
 
     # Query ndb for the full realm name based on the results
@@ -379,7 +369,6 @@ def load_group(results):
 
 # Generic method to add a character to the page response
 def add_character(char, results, classes):
-
     if "load_status" in char and char["load_status"] == "nok":
         template_values = {
             "name": char["name"],
@@ -484,8 +473,7 @@ def add_character(char, results, classes):
         template_values = {
             "name": char["name"],
             "load_status": "nok",
-            "reason": "Equipment data was missing for %s.  Refresh to try again"
-            % char["name"],
+            "reason": f"Equipment data was missing for {char['name']}.  Refresh to try again",
             "realm": char["toonrealm"],
             "frealm": char["toonfrealm"],
         }
