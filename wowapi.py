@@ -60,7 +60,7 @@ class ClassEntry(ndb.Model):
     def get_mapping(cls):
         results = cls.query().fetch()
         if results:
-            return dict((x.classId, x.name) for x in results)
+            return {x.classId: x.name for x in results}
         return {}
 
 
@@ -299,8 +299,7 @@ class Importer(object):
             else:
                 toonfrealm = Realm.query_realm(toonrealm)
 
-            # TODO: this object can probably be a class instead of another dict
-            newdata = dict()
+            newdata = {}
             data.append(newdata)
 
             # a realm is received in the json data from the API, but we need to
